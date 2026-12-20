@@ -4,6 +4,23 @@ Aplicación didáctica para practicar **fork → rama → microservicio → pull
 
 Cada alumno abre un *fork* del repositorio, crea su rama `servicio/<slug>`, añade su API Flask en `servicios/<slug>/` y solicita un *pull request* (PR, solicitud de fusión). La aplicación **central** descubre los microservicios fusionados, los consulta por HTTP y muestra en una interfaz web la conectividad de todos.
 
+## Empieza por tu procedimiento paso a paso (PDF)
+
+En la carpeta [`Procedimientos/`](Procedimientos/) tienes el procedimiento general y un cuaderno de ruta personalizado por alumno. **Cada alumno debe abrir su `Procedimiento-<Nombre>.pdf`** y seguirlo desde el principio: cuenta de GitHub, clave SSH, fork, rama, microservicio, pruebas, pull request, check, merge y ejecución de la malla en `lab-contenedores`.
+
+- [Procedimiento general](Procedimientos/Procedimiento-General.pdf) — escenario completo y explicación común.
+
+| Alumno | Procedimiento personalizado | Alumno | Procedimiento personalizado |
+|---|---|---|---|
+| Elisabeth | [Procedimiento-Elisabeth.pdf](Procedimientos/Procedimiento-Elisabeth.pdf) | Javier | [Procedimiento-Javier.pdf](Procedimientos/Procedimiento-Javier.pdf) |
+| Javi | [Procedimiento-Javi.pdf](Procedimientos/Procedimiento-Javi.pdf) | Fernando | [Procedimiento-Fernando.pdf](Procedimientos/Procedimiento-Fernando.pdf) |
+| Ginés | [Procedimiento-Gines.pdf](Procedimientos/Procedimiento-Gines.pdf) | Alex | [Procedimiento-Alex.pdf](Procedimientos/Procedimiento-Alex.pdf) |
+| JPablo | [Procedimiento-JPablo.pdf](Procedimientos/Procedimiento-JPablo.pdf) | Roberto | [Procedimiento-Roberto.pdf](Procedimientos/Procedimiento-Roberto.pdf) |
+| Ricardo | [Procedimiento-Ricardo.pdf](Procedimientos/Procedimiento-Ricardo.pdf) | Alvaro | [Procedimiento-Alvaro.pdf](Procedimientos/Procedimiento-Alvaro.pdf) |
+| Daniel | [Procedimiento-Daniel.pdf](Procedimientos/Procedimiento-Daniel.pdf) | René | [Procedimiento-Rene.pdf](Procedimientos/Procedimiento-Rene.pdf) |
+| Asaad | [Procedimiento-Asaad.pdf](Procedimientos/Procedimiento-Asaad.pdf) | Alfredo | [Procedimiento-Alfredo.pdf](Procedimientos/Procedimiento-Alfredo.pdf) |
+| Oscar | [Procedimiento-Oscar.pdf](Procedimientos/Procedimiento-Oscar.pdf) | | |
+
 ## Arquitectura
 
 ```
@@ -147,6 +164,7 @@ El servidor escucha en `0.0.0.0:8000`. Los campos extra que añadas se muestran 
 │   └── preparar-lab-contenedores.sh
 ├── docs/CONTRATO.md          # contrato completo
 ├── docs/index.html           # artefacto web interactivo (GitHub Pages)
+├── Procedimientos/           # procedimiento general + 15 PDF personalizados
 ├── CONTRIBUTING.md           # guía del flujo fork/rama/PR
 └── .github/
     ├── workflows/validar-pr.yml
