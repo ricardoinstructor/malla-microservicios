@@ -1,0 +1,44 @@
+# Malla de microservicios del aula
+#
+#   make up     -> genera compose.generado.yaml y levanta central + microservicios
+#   make down   -> para y elimina los contenedores
+#
+# La central se publica en el puerto 8088. En lab-contenedores se abre desde el
+# navegador del host Windows en http://192.168.56.20:8088
+
+name: malla-microservicios
+
+services:
+  central:
+    build:
+      context: ./central
+    container_name: malla-central
+    environment:
+      SERVICIOS_DIR: /servicios
+      ALUMNOS_FILE: /alumnos.json
+      URL_PATTERN: "http://ms-{slug}:{puerto}"
+      TIMEOUT_SEGUNDOS: "2.5"
+      PORT: "8000"
+    ports:
+      - "8088:8000"
+    volumes:
+      - ./servicios:/servicios:ro
+      - ./alumnos.json:/alumnos.json:ro
+    networks:
+      - aula
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  aula:
+    name: malla-aula

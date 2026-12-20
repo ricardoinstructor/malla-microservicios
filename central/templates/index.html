@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Malla de microservicios · Aula</title>
+  <style>
+    :root {
+      --fondo: #0f141a;
+      --fondo-2: #151c25;
+      --tarjeta: #1a232e;
+      --tarjeta-2: #202b38;
+      --borde: #2c3a4a;
+      --texto: #eef2f7;
+      --tenue: #9aa8b8;
+      --acento: #ffc10e;
+      --azul: #35a7e0;
+      --verde: #37d67a;
+      --rojo: #ff5d5d;
+      --gris: #7d8b9c;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--texto);
+      background:
+        radial-gradient(1100px 520px at 12% -10%, rgba(255, 193, 14, .10), transparent 60%),
+        radial-gradient(900px 480px at 95% 0%, rgba(53, 167, 224, .10), transparent 55%),
+        var(--fondo);
+      line-height: 1.45;
+    }
+    .contenedor { max-width: 1320px; margin: 0 auto; padding: 28px 22px 48px; }
+    .cabecera {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 18px; margin-bottom: 22px;
+    }
+    .eyebrow {
+      margin: 0 0 6px; font-size: .78rem; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--acento);
+    }
+    h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.5rem); line-height: 1.1; letter-spacing: -.02em; }
+    .subtitulo { margin: 8px 0 0; color: var(--tenue); max-width: 66ch; }
+    .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    button {
+      appearance: none; border: 1px solid #d9a400; border-radius: 10px;
+      background: linear-gradient(180deg, #ffd34d, #ffc10e);
+      color: #211800; font: inherit; font-weight: 750; padding: 10px 16px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 193, 14, .16);
+    }
+    button:hover { filter: brightness(1.05); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .actualizado { font-family: var(--mono); font-size: .78rem; color: var(--tenue); }
+    .resumen {
+      display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dato {
+      background: linear-gradient(180deg, var(--tarjeta), var(--fondo-2));
+      border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px;
+    }
+    .dato .num { display: block; font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .dato .etiqueta { color: var(--tenue); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .dato.verde .num { color: var(--verde); }
+    .dato.rojo .num { color: var(--rojo); }
+    .dato.gris .num { color: var(--gris); }
+    .barra {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      color: var(--tenue); font-size: .86rem; margin: 0 2px 14px;
+    }
+    .leyenda { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .punto.v { background: var(--verde); } .punto.r { background: var(--rojo); } .punto.g { background: var(--gris); }
+    .aviso {
+      display: none; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(255, 93, 93, .45); background: rgba(255, 93, 93, .1); color: #ffd6d6;
+    }
+    .aviso.visible { display: block; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .tarjeta {
+      position: relative; display: flex; flex-direction: column; gap: 12px;
+      background: linear-gradient(180deg, var(--tarjeta-2), var(--tarjeta));
+      border: 1px solid var(--borde); border-radius: 16px; padding: 16px;
+      min-height: 210px; overflow: hidden;
+    }
+    .tarjeta::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--gris); opacity: .9;
+    }
+    .tarjeta.conectado::before { background: var(--verde); }
+    .tarjeta.sin_conexion::before { background: var(--rojo); }
+    .tarjeta.pendiente { border-style: dashed; background: rgba(26, 35, 46, .55); }
+    .tarjeta.pendiente::before { background: var(--gris); opacity: .45; }
+    .tarjeta-cab { display: flex; align-items: center; gap: 11px; }
+    .avatar {
+      flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px;
+      display: grid; place-items: center; font-weight: 800; color: #10161d;
+      background: linear-gradient(135deg, #ffd34d, #35a7e0);
+    }
+    .tarjeta.pendiente .avatar { background: #303d4c; color: var(--tenue); }
+    .quien { min-width: 0; flex: 1; }
+    .nombre { margin: 0; font-size: 1rem; font-weight: 750; overflow-wrap: anywhere; }
+    .slug { font-family: var(--mono); font-size: .77rem; color: var(--tenue); }
+    .insignia {
+      flex: 0 0 auto; border-radius: 999px; padding: 4px 9px; font-size: .7rem;
+      font-weight: 750; letter-spacing: .03em; border: 1px solid transparent; white-space: nowrap;
+    }
+    .conectado .insignia { color: #b9f6d2; background: rgba(55, 214, 122, .13); border-color: rgba(55, 214, 122, .35); }
+    .sin_conexion .insignia { color: #ffc7c7; background: rgba(255, 93, 93, .13); border-color: rgba(255, 93, 93, .38); }
+    .pendiente .insignia { color: #c2cddb; background: rgba(125, 139, 156, .14); border-color: rgba(125, 139, 156, .35); }
+    .ejemplo-etiqueta {
+      display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
+      background: rgba(53, 167, 224, .16); border: 1px solid rgba(53, 167, 224, .4);
+      color: #bfe7fb; font-size: .68rem; font-weight: 700; vertical-align: middle;
+    }
+    .mensaje {
+      margin: 0; padding: 10px 12px; border-left: 3px solid var(--acento); border-radius: 0 10px 10px 0;
+      background: rgba(255, 193, 14, .07); color: #f6f1df; font-size: .92rem;
+    }
+    .extras { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .extras li {
+      font-size: .72rem; color: #d7e5f3; background: rgba(53, 167, 224, .10);
+      border: 1px solid rgba(53, 167, 224, .22); border-radius: 8px; padding: 3px 7px;
+    }
+    .meta {
+      display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin-top: auto;
+      font-size: .76rem; color: var(--tenue);
+    }
+    .meta dt { margin: 0; } .meta dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+    .error {
+      margin: 0; padding: 9px 11px; border-radius: 10px; font-size: .82rem;
+      background: rgba(255, 93, 93, .10); border: 1px solid rgba(255, 93, 93, .3); color: #ffd0d0;
+    }
+    .pendiente-texto { margin: 0; color: var(--tenue); font-size: .88rem; }
+    details { margin-top: 2px; }
+    summary { cursor: pointer; color: var(--azul); font-size: .78rem; user-select: none; }
+    pre {
+      margin: 8px 0 0; padding: 10px; border-radius: 10px; background: #0d131a;
+      border: 1px solid var(--borde); color: #cfe3f5; font-family: var(--mono);
+      font-size: .72rem; overflow: auto; max-height: 230px;
+    }
+    .pie {
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--borde);
+      color: var(--tenue); font-size: .82rem; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between;
+    }
+    code { font-family: var(--mono); font-size: .9em; color: #d7e5f3; }
+    @media (max-width: 700px) {
+      .resumen { grid-template-columns: repeat(2, 1fr); }
+      .contenedor { padding: 20px 14px 36px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <header class="cabecera">
+      <div>
+        <p class="eyebrow">Aula DevOps · Pull Request en acción</p>
+        <h1>Malla de microservicios</h1>
+        <p class="subtitulo">
+          La central descubre los microservicios fusionados en <code>servicios/</code> y
+          comprueba su conectividad llamando a <code>GET /saludo</code>.
+          Cada tarjeta es un alumno que ha abierto y fusionado su pull request.
+        </p>
+      </div>
+      <div class="controles">
+        <button id="probar" type="button">Probar todos</button>
+        <span class="actualizado" id="actualizado">Cargando…</span>
+      </div>
+    </header>
+
+    <section class="resumen" aria-label="Resumen de conectividad">
+      <div class="dato verde"><span class="num" id="n-conectados">—</span><span class="etiqueta">Conectados</span></div>
+      <div class="dato rojo"><span class="num" id="n-sin">—</span><span class="etiqueta">Sin conexión</span></div>
+      <div class="dato gris"><span class="num" id="n-pendientes">—</span><span class="etiqueta">Pendientes de merge</span></div>
+      <div class="dato"><span class="num" id="n-total">—</span><span class="etiqueta">Tarjetas totales</span></div>
+    </section>
+
+    <div class="barra">
+      <div class="leyenda">
+        <span><i class="punto v"></i>Conectado y contrato OK</span>
+        <span><i class="punto r"></i>Fusionado pero sin conexión / error</span>
+        <span><i class="punto g"></i>Sin pull request fusionado todavía</span>
+      </div>
+      <span>Refresco automático cada 5 s</span>
+    </div>
+
+    <div class="aviso" id="aviso" role="alert"></div>
+    <section class="rejilla" id="rejilla" aria-live="polite"></section>
+
+    <footer class="pie">
+      <span>Central Flask · <code>GET /api/estado</code> · <code>GET /api/estado/&lt;slug&gt;</code></span>
+      <span>Arranque: <code>make up</code> · Parada: <code>make down</code></span>
+    </footer>
+  </main>
+
+  <script>
+    const CAMPOS_BASE = new Set(["alumno", "nombre", "servicio", "mensaje", "version", "status"]);
+    const ESTADOS = {
+      conectado: { texto: "Conectado", clase: "conectado" },
+      sin_conexion: { texto: "Sin conexión", clase: "sin_conexion" },
+      pendiente: { texto: "Pendiente", clase: "pendiente" }
+    };
+
+    const rejilla = document.getElementById("rejilla");
+    const boton = document.getElementById("probar");
+    const aviso = document.getElementById("aviso");
+    const actualizado = document.getElementById("actualizado");
+    let cargando = false;
+
+    function esc(valor) {
+      return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function iniciales(nombre) {
+      const partes = String(nombre || "?").trim().split(/\s+/).filter(Boolean);
+      if (!partes.length) return "?";
+      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+      return (partes[0][0] + partes[1][0]).toUpperCase();
+    }
+
+    function formatearExtra(valor) {
+      if (typeof valor === "string") return valor;
+      try { return JSON.stringify(valor); } catch (_) { return String(valor); }
+    }
+
+    function tarjetaHtml(s) {
+      const estado = ESTADOS[s.estado] || ESTADOS.pendiente;
+      const etiquetaEjemplo = s.ejemplo ? '<span class="ejemplo-etiqueta">ejemplo</span>' : "";
+      const extras = [];
+      if (s.datos && typeof s.datos === "object") {
+        for (const [clave, valor] of Object.entries(s.datos)) {
+          if (!CAMPOS_BASE.has(clave)) {
+            extras.push(`<li>${esc(clave)}: ${esc(formatearExtra(valor))}</li>`);
+          }
+        }
+      }
+      const contenido = [];
+      if (s.estado === "conectado") {
+        contenido.push(`<p class="mensaje">“${esc(s.mensaje)}”</p>`);
+        if (extras.length) contenido.push(`<ul class="extras">${extras.join("")}</ul>`);
+      } else if (s.estado === "sin_conexion") {
+        contenido.push(`<p class="error">${esc(s.error || "El servicio no respondió o no cumple el contrato.")}</p>`);
+      } else {
+        contenido.push('<p class="pendiente-texto">Aún no hay pull request fusionado para este alumno. Cuando se fusione, aparecerá aquí con su microservicio.</p>');
+      }
+      const meta = [];
+      if (s.github) meta.push(`<dt>GitHub</dt><dd>@${esc(s.github)}</dd>`);
+      if (s.url) meta.push(`<dt>Endpoint</dt><dd>${esc(s.url)}</dd>`);
+      if (s.latencia_ms !== null && s.latencia_ms !== undefined) {
+        meta.push(`<dt>Latencia</dt><dd>${esc(s.latencia_ms)} ms</dd>`);
+      }
+      if (s.http !== null && s.http !== undefined) meta.push(`<dt>HTTP</dt><dd>${esc(s.http)}</dd>`);
+      const json = s.datos ? `<details><summary>Ver JSON recibido</summary><pre>${esc(JSON.stringify(s.datos, null, 2))}</pre></details>` : "";
+      return `
+        <article class="tarjeta ${estado.clase}">
+          <div class="tarjeta-cab">
+            <div class="avatar" aria-hidden="true">${esc(iniciales(s.nombre))}</div>
+            <div class="quien">
+              <h2 class="nombre">${esc(s.nombre)} ${etiquetaEjemplo}</h2>
+              <span class="slug">servicios/${esc(s.slug)}</span>
+            </div>
+            <span class="insignia">${estado.texto}</span>
+          </div>
+          ${contenido.join("")}
+          ${meta.length ? `<dl class="meta">${meta.join("")}</dl>` : ""}
+          ${json}
+        </article>`;
+    }
+
+    function pintar(datos) {
+      const r = datos.resumen || {};
+      document.getElementById("n-conectados").textContent = r.conectados ?? 0;
+      document.getElementById("n-sin").textContent = r.sin_conexion ?? 0;
+      document.getElementById("n-pendientes").textContent = r.pendientes ?? 0;
+      document.getElementById("n-total").textContent = r.total ?? 0;
+      rejilla.innerHTML = (datos.servicios || []).map(tarjetaHtml).join("");
+      const fecha = datos.generado ? new Date(datos.generado) : new Date();
+      actualizado.textContent = "Actualizado: " + fecha.toLocaleTimeString("es-ES");
+    }
+
+    async function actualizar() {
+      if (cargando) return;
+      cargando = true;
+      boton.disabled = true;
+      boton.textContent = "Probando…";
+      try {
+        const respuesta = await fetch("/api/estado", { cache: "no-store" });
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+        const datos = await respuesta.json();
+        aviso.classList.remove("visible");
+        pintar(datos);
+      } catch (error) {
+        aviso.textContent = "No se pudo consultar la central: " + error.message;
+        aviso.classList.add("visible");
+      } finally {
+        cargando = false;
+        boton.disabled = false;
+        boton.textContent = "Probar todos";
+      }
+    }
+
+    boton.addEventListener("click", actualizar);
+    actualizar();
+    setInterval(actualizar, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "alumno": "__SLUG__",
+  "nombre": "__NOMBRE__",
+  "github": "__GITHUB__",
+  "servicio": "__SERVICIO__",
+  "version": "1.0",
+  "puerto": 8000
+}

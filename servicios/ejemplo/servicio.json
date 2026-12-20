@@ -1,0 +1,8 @@
+{
+  "alumno": "ejemplo",
+  "nombre": "Servicio de ejemplo",
+  "github": "ricardoinstructor",
+  "servicio": "api-ejemplo",
+  "version": "1.0",
+  "puerto": 8000
+}

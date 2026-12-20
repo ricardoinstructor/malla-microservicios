@@ -1,0 +1,15 @@
+# Fichero generado por scripts/generar_compose.py (no se versiona)
+compose.generado.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Entornos y registros
+*.log
+.DS_Store

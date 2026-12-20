@@ -1,0 +1,102 @@
+name: validar-servicio
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  validar-servicio:
+    name: validar-servicio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout del pull request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preparar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Obtener la rama base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+
+      - name: Validar alcance, autoría y metadatos
+        id: validar
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          slug="$(python3 scripts/validar_pr.py --base "origin/${BASE_REF}" --autor "$PR_AUTHOR")"
+          echo "El PR añade el microservicio servicios/${slug}/"
+          echo "slug=${slug}" >> "$GITHUB_OUTPUT"
+          echo "SLUG=${slug}" >> "$GITHUB_ENV"
+
+      - name: Instalar dependencias y ejecutar pytest
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r "servicios/${SLUG}/requirements.txt" pytest
+          python3 -m pytest "servicios/${SLUG}/tests" -q
+
+      - name: Construir la imagen Docker
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+        run: |
+          set -euo pipefail
+          docker build -t "pr-ms-${SLUG}:test" "servicios/${SLUG}"
+
+      - name: Arrancar el contenedor y validar /health y /saludo
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+        run: |
+          set -euo pipefail
+          docker run -d --name "pr-smoke-${SLUG}" -p 127.0.0.1:18000:8000 "pr-ms-${SLUG}:test"
+          python3 scripts/validar_http.py --slug "${SLUG}" --url http://127.0.0.1:18000 --esperar 30
+
+      - name: Mostrar logs del contenedor si falla
+        if: failure()
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+        run: docker logs "pr-smoke-${SLUG}" || true
+
+      - name: Limpiar el contenedor
+        if: always()
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+        run: docker rm -f "pr-smoke-${SLUG}" 2>/dev/null || true
+
+      - name: Resumen del resultado
+        if: always()
+        env:
+          SLUG: ${{ steps.validar.outputs.slug }}
+          RESULTADO: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Validación del microservicio"
+            echo ""
+            if [[ -n "${SLUG:-}" ]]; then
+              echo "- Servicio: \`servicios/${SLUG}/\`"
+            fi
+            if [[ "${RESULTADO}" == "success" ]]; then
+              echo "- Resultado: **OK** — alcance, autoría, metadatos, pytest y smoke test Docker superados."
+              echo "- Ya puedes pedir revisión al instructor o responder a sus comentarios."
+            else
+              echo "- Resultado: **FALLO** — revisa los pasos anteriores de esta ejecución."
+              echo "- Recuerda: el PR solo puede modificar \`servicios/<tu-slug>/\` y \`github\` en \`servicio.json\` debe coincidir con el autor del PR."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

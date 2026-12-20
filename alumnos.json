@@ -1,0 +1,20 @@
+{
+  "descripcion": "Alumnos del aula y su carpeta de microservicio. El instructor rellena 'github' con el nombre de usuario real de GitHub cuando lo conozca; si está vacío, la validación del PR solo exige que coincida con el autor declarado en servicio.json y el instructor revisa la autoría manualmente.",
+  "alumnos": [
+    {"slug": "elisabeth", "nombre": "Elisabeth", "github": ""},
+    {"slug": "javier", "nombre": "Javier", "github": ""},
+    {"slug": "javi", "nombre": "Javi", "github": ""},
+    {"slug": "fernando", "nombre": "Fernando", "github": ""},
+    {"slug": "gines", "nombre": "Ginés", "github": ""},
+    {"slug": "alex", "nombre": "Alex", "github": ""},
+    {"slug": "jpablo", "nombre": "JPablo", "github": ""},
+    {"slug": "roberto", "nombre": "Roberto", "github": ""},
+    {"slug": "ricardo", "nombre": "Ricardo", "github": ""},
+    {"slug": "alvaro", "nombre": "Alvaro", "github": ""},
+    {"slug": "daniel", "nombre": "Daniel", "github": ""},
+    {"slug": "rene", "nombre": "René", "github": ""},
+    {"slug": "asaad", "nombre": "Asaad", "github": ""},
+    {"slug": "alfredo", "nombre": "Alfredo", "github": ""},
+    {"slug": "oscar", "nombre": "Oscar", "github": ""}
+  ]
+}

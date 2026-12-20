@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malla de microservicios: fork, PR y merge — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --violet:#a78bfa;
+  --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43; --warn:#f0b46a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem;white-space:nowrap}
+h1{font-size:1.25rem;line-height:1.2}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:18px 24px 30px;max-width:1500px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.teoria b{color:var(--text)} .teoria code{color:#cfe6f5}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.barra label{font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:7px}
+select{font-family:inherit;font-size:.82rem;color:var(--text);background:#1b1e22;border:1px solid var(--line);
+  border-radius:8px;padding:6px 9px;outline:none}
+select:focus{border-color:var(--gold)}
+.barra .estado{margin-left:auto;font-size:.78rem;color:var(--muted)}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+  font-size:.76rem;font-weight:600;transition:.18s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}
+.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}
+.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+.btn.violet{background:#2b2342;color:#ddd0ff;border-color:#6d5aa8}
+.btn.mini{padding:5px 8px;font-size:.7rem}
+
+.flujo{display:flex;align-items:stretch;gap:6px;margin-bottom:14px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.paso{flex:1 1 0;min-width:128px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px;
+  position:relative;transition:.2s}
+.paso .num{font-family:ui-monospace,Consolas,monospace;font-size:.63rem;color:var(--muted);letter-spacing:.04em}
+.paso h3{font-size:.78rem;line-height:1.25;margin:3px 0 2px;color:var(--text)}
+.paso p{font-size:.64rem;color:var(--muted);line-height:1.35}
+.paso .dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#3c4249}
+.paso.done{border-color:#2c7a55;background:linear-gradient(180deg,#1f3029,#23282c)}
+.paso.done .dot{background:var(--ok);box-shadow:0 0 0 3px #3fbf7f22}
+.paso.activo{border-color:var(--gold);background:linear-gradient(180deg,#302c1f,#26292d);box-shadow:0 0 0 1px #ffc10e33}
+.paso.activo .dot{background:var(--gold);animation:pulso 1.6s infinite}
+.paso.error{border-color:var(--red);background:linear-gradient(180deg,#321b1d,#26292d)}
+.paso.error .dot{background:var(--red)}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 #ffc10e66}50%{box-shadow:0 0 0 5px #ffc10e00}}
+.flecha{display:flex;align-items:center;color:#5b646e;font-size:1rem;flex:0 0 auto}
+
+.escenario{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:14px;align-items:start;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h2 .tag{font-size:.6rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:2px 7px;color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500}
+.repo-nombre{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:#cfe6f5;background:#171b20;border:1px solid var(--line);
+  border-radius:8px;padding:6px 8px;margin-bottom:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.branch{font-family:ui-monospace,Consolas,monospace;font-size:.66rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:#8ecae6}
+.arbol{list-style:none;display:flex;flex-direction:column;gap:3px;font-family:ui-monospace,Consolas,monospace;font-size:.73rem;line-height:1.45}
+.arbol li{padding:4px 6px;border-radius:6px;display:flex;align-items:center;gap:6px;color:#c9ccd1}
+.arbol li .ic{width:16px;text-align:center;color:var(--muted)}
+.arbol li.nueva{background:#173426;border:1px solid #2c7a55;color:#c9f3df}
+.arbol li.ejemplo{color:#bfe6f7}
+.arbol li.tenue{color:var(--muted)}
+.arbol button{background:none;border:0;color:inherit;font:inherit;padding:0;text-align:left;cursor:pointer;width:100%}
+.arbol button:hover{color:var(--gold)}
+.arbol .der{font-size:.62rem;color:var(--muted);margin-left:auto}
+
+.alumno-cab{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.avatar{flex:0 0 42px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#10161d;
+  background:linear-gradient(135deg,#ffd34d,#35a7e0)}
+.alumno-cab .quien{min-width:0;flex:1}
+.alumno-cab h3{font-size:1rem;line-height:1.2}
+.alumno-cab .sub{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;color:var(--muted)}
+.insignia{border-radius:999px;padding:4px 9px;font-size:.68rem;font-weight:750;border:1px solid var(--line);background:#20242a;color:var(--muted);white-space:nowrap}
+.insignia.ok{color:#b9f6d2;background:#143d2b;border-color:#2c7a55}
+.insignia.act{color:#ffe3a3;background:#332b17;border-color:#7a5a2a}
+.insignia.err{color:#ffc7c7;background:#3d1719;border-color:#8a2a2f}
+.datos-alumno{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;font-size:.75rem;margin-bottom:11px}
+.dato{background:#1b1e22;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.dato .k{display:block;font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.dato .v{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;color:#d7e5f3;overflow-wrap:anywhere}
+.dato .v.vacio{color:var(--muted);font-family:inherit;font-size:.72rem}
+.explicacion{font-size:.8rem;line-height:1.5;color:var(--muted);background:#1b1e22;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:10px}
+.explicacion b{color:var(--text)}
+.acciones{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+pre.term{font-family:ui-monospace,Consolas,monospace;font-size:.71rem;line-height:1.5;color:#c9ccd1;background:#15181b;
+  border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:9px;padding:9px 10px;white-space:pre-wrap;
+  overflow-wrap:anywhere;word-break:break-word;min-height:86px;margin:0}
+.msg{font-size:.74rem;color:var(--muted);margin-top:7px;line-height:1.4;min-height:1.2em}
+.msg.ok{color:#9be3bd}.msg.err{color:#f3a3a7}.msg.warn{color:var(--warn)}
+
+.central{background:linear-gradient(180deg,#23272c,#1f2327);border:1px solid var(--line);border-radius:16px;padding:14px}
+.central-cab{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:10px}
+.central-cab h2{font-size:.74rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin:0}
+.central-cab .url{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;color:var(--muted)}
+.contadores{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.contador{font-size:.68rem;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted);background:#1b1e22}
+.contador b{color:var(--text)} .contador.v b{color:var(--ok)} .contador.g b{color:#c2cddb}
+.rejilla-central{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:9px}
+.tarjeta{position:relative;background:#1b2026;border:1px solid var(--line);border-radius:11px;padding:9px 10px;min-height:98px;
+  display:flex;flex-direction:column;gap:5px;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:.18s;overflow:hidden}
+.tarjeta:hover{border-color:var(--gold);transform:translateY(-1px)}
+.tarjeta::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:#5c6670}
+.tarjeta.conectado::before{background:var(--ok)}
+.tarjeta.conectado{background:linear-gradient(180deg,#1e332a,#1c2528);border-color:#2c7a55}
+.tarjeta.en-pr::before{background:var(--warn)}
+.tarjeta.en-pr{border-color:#7a5a2a;border-style:dashed}
+.tarjeta.error::before{background:var(--red)}
+.tarjeta.error{border-color:#8a2a2f;border-style:dashed}
+.tarjeta.seleccionada{box-shadow:0 0 0 2px var(--gold);border-color:var(--gold)}
+.tarjeta .fila{display:flex;align-items:center;gap:6px}
+.tarjeta .mini-av{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:.6rem;font-weight:800;color:#10161d;
+  background:linear-gradient(135deg,#ffd34d,#35a7e0);flex:0 0 auto}
+.tarjeta.pendiente .mini-av{background:#303d4c;color:var(--muted)}
+.tarjeta .n{font-size:.78rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere}
+.tarjeta .s{font-family:ui-monospace,Consolas,monospace;font-size:.62rem;color:var(--muted);overflow-wrap:anywhere}
+.tarjeta .estado-txt{font-size:.64rem;color:var(--muted);line-height:1.35;margin-top:auto}
+.tarjeta.conectado .estado-txt{color:#b9f6d2}
+.tarjeta .badge-estado{font-size:.58rem;border-radius:999px;padding:1px 6px;border:1px solid var(--line);margin-left:auto;color:var(--muted);white-space:nowrap}
+.tarjeta.conectado .badge-estado{color:#b9f6d2;border-color:#2c7a55}
+.tarjeta.en-pr .badge-estado{color:#ffe3a3;border-color:#7a5a2a}
+.tarjeta.error .badge-estado{color:#ffc7c7;border-color:#8a2a2f}
+.leyenda{display:flex;flex-wrap:wrap;gap:13px;font-size:.68rem;color:var(--muted);margin-top:10px;align-items:center}
+.punto{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.punto.v{background:var(--ok)}.punto.g{background:#5c6670}.punto.a{background:var(--warn)}.punto.r{background:var(--red)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:960px){.escenario{grid-template-columns:1fr}.flujo{flex-wrap:wrap}.paso{min-width:160px;flex:1 1 160px}.flecha{display:none}}
+@media(max-width:560px){main{padding:14px 12px 24px}.datos-alumno{grid-template-columns:1fr}.barra .estado{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">701.3 · 701.4</span>
+  <h1>Malla de microservicios: del fork al pull request
+    <small>Repositorio original, fork de cada alumno, rama, PR, check, merge y central conectada</small>
+  </h1>
+</header>
+
+<main>
+  <div class="teoria">
+    <b>Un repositorio, quince forks y una central.</b> Cada alumno hace un <b>fork</b> de
+    <code>ricardoinstructor/malla-microservicios</code>, crea su rama <code>servicio/&lt;slug&gt;</code>,
+    añade su carpeta <code>servicios/&lt;slug&gt;/</code> y abre un <b>Pull Request</b>.
+    Solo cuando el instructor lo fusiona en <code>main</code>, la central descubre el nuevo microservicio
+    y su tarjeta pasa a verde. Elige un alumno y avanza paso a paso.
+  </div>
+
+  <div class="barra">
+    <label>Alumno:
+      <select id="alumno" aria-label="Seleccionar alumno"></select>
+    </label>
+    <button class="btn gold" id="avanzar" type="button">Siguiente paso</button>
+    <button class="btn blue" id="auto" type="button">Completar todos (demo)</button>
+    <button class="btn" id="reset" type="button">Reiniciar</button>
+    <span class="estado" id="estado-barra"></span>
+  </div>
+
+  <div class="flujo" id="flujo" aria-label="Etapas del flujo"></div>
+
+  <div class="escenario">
+    <section class="panel" aria-labelledby="titulo-repo">
+      <h2 id="titulo-repo">Repositorio original <span class="tag">github.com/ricardoinstructor/malla-microservicios</span></h2>
+      <div class="repo-nombre">main <span class="branch" id="main-contador">1 servicio fusionado</span></div>
+      <ul class="arbol" id="arbol-repo"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-alumno">
+      <h2 id="titulo-alumno">Fork del alumno seleccionado <span class="tag" id="tag-fork">—</span></h2>
+      <div class="alumno-cab">
+        <div class="avatar" id="avatar" aria-hidden="true">?</div>
+        <div class="quien">
+          <h3 id="alumno-nombre">—</h3>
+          <span class="sub" id="alumno-slug">servicios/—</span>
+        </div>
+        <span class="insignia" id="insignia">—</span>
+      </div>
+      <div class="datos-alumno" id="datos-alumno"></div>
+      <p class="explicacion" id="explicacion"></p>
+      <div class="acciones" id="acciones"></div>
+      <pre class="term" id="terminal"></pre>
+      <p class="msg" id="mensaje"></p>
+    </section>
+  </div>
+
+  <section class="central" aria-labelledby="titulo-central">
+    <div class="central-cab">
+      <h2 id="titulo-central">Central del aula</h2>
+      <span class="url">http://192.168.56.20:8088 · GET /api/estado</span>
+      <div class="contadores">
+        <span class="contador v">Conectados <b id="c-conectados">1</b></span>
+        <span class="contador g">Pendientes <b id="c-pendientes">15</b></span>
+      </div>
+    </div>
+    <div class="rejilla-central" id="rejilla-central"></div>
+    <div class="leyenda">
+      <span><i class="punto v"></i>Verde: fusionado en main y conectado</span>
+      <span><i class="punto g"></i>Gris: aún sin fusionar (pendiente)</span>
+      <span><i class="punto a"></i>PR abierto / check en curso (aún no está en main)</span>
+      <span><i class="punto r"></i>Check rojo: merge bloqueado</span>
+      <span>· Pulsa una tarjeta para seleccionar al alumno</span>
+    </div>
+  </section>
+</main>
+
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+
+<script>
+const ALUMNOS = [
+  {nombre:'Elisabeth', slug:'elisabeth'},
+  {nombre:'Javier', slug:'javier'},
+  {nombre:'Javi', slug:'javi'},
+  {nombre:'Fernando', slug:'fernando'},
+  {nombre:'Ginés', slug:'gines'},
+  {nombre:'Alex', slug:'alex'},
+  {nombre:'JPablo', slug:'jpablo'},
+  {nombre:'Roberto', slug:'roberto'},
+  {nombre:'Ricardo', slug:'ricardo'},
+  {nombre:'Alvaro', slug:'alvaro'},
+  {nombre:'Daniel', slug:'daniel'},
+  {nombre:'René', slug:'rene'},
+  {nombre:'Asaad', slug:'asaad'},
+  {nombre:'Alfredo', slug:'alfredo'},
+  {nombre:'Oscar', slug:'oscar'}
+];
+
+const PASOS = [
+  {id:'fork', titulo:'Fork', desc:'Copia del repo en tu cuenta'},
+  {id:'rama', titulo:'Rama', desc:'servicio/<slug> en tu fork'},
+  {id:'servicio', titulo:'Microservicio', desc:'servicios/<slug>/'},
+  {id:'pr', titulo:'Pull Request', desc:'Tu fork → main del instructor'},
+  {id:'check', titulo:'Check CI', desc:'validar-servicio'},
+  {id:'merge', titulo:'Merge', desc:'Squash and merge → main'}
+];
+
+const $ = (sel) => document.querySelector(sel);
+
+function estadoInicial(){
+  const alumnos = {};
+  ALUMNOS.forEach(a => { alumnos[a.slug] = {etapa:0, fallo:false}; });
+  return {seleccionado:0, alumnos, msg:'', msgTipo:'', autoTimer:null};
+}
+let S = estadoInicial();
+
+function alumnoActual(){ return ALUMNOS[S.seleccionado]; }
+function estadoDe(slug){ return S.alumnos[slug]; }
+function esc(v){
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function iniciales(nombre){
+  const p = String(nombre).trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return '?';
+  return p.length === 1 ? p[0].slice(0,2).toUpperCase() : (p[0][0]+p[1][0]).toUpperCase();
+}
+function mensaje(texto, tipo=''){
+  S.msg = texto; S.msgTipo = tipo;
+}
+function fusionados(){
+  return ALUMNOS.filter(a => S.alumnos[a.slug].etapa === 6);
+}
+function etapaBadge(e){
+  if(e.etapa === 0) return {txt:'Sin fork', cls:''};
+  if(e.etapa === 1) return {txt:'Fork creado', cls:'act'};
+  if(e.etapa === 2) return {txt:'Rama creada', cls:'act'};
+  if(e.etapa === 3) return {txt:'Microservicio creado', cls:'act'};
+  if(e.etapa === 4 && e.fallo) return {txt:'Check rojo', cls:'err'};
+  if(e.etapa === 4) return {txt:'PR abierto · check pendiente', cls:'act'};
+  if(e.etapa === 5) return {txt:'Check verde · listo para merge', cls:'ok'};
+  return {txt:'Fusionado en main', cls:'ok'};
+}
+
+function renderFlujo(){
+  const a = alumnoActual(), e = estadoDe(a.slug);
+  const estadoPaso = (idx) => {
+    if(idx === 0) return e.etapa >= 1 ? 'done' : (e.etapa === 0 ? 'activo' : '');
+    if(idx === 1) return e.etapa >= 2 ? 'done' : (e.etapa === 1 ? 'activo' : '');
+    if(idx === 2) return e.etapa >= 3 ? 'done' : (e.etapa === 2 ? 'activo' : '');
+    if(idx === 3) return e.etapa >= 4 ? 'done' : (e.etapa === 3 ? 'activo' : '');
+    if(idx === 4){
+      if(e.etapa >= 5) return 'done';
+      if(e.etapa === 4) return e.fallo ? 'error' : 'activo';
+      return '';
+    }
+    if(idx === 5) return e.etapa === 6 ? 'done' : (e.etapa === 5 ? 'activo' : '');
+    return '';
+  };
+  const html = PASOS.map((p, i) => {
+    const st = estadoPaso(i);
+    return `<div class="paso ${st}"><span class="dot"></span><span class="num">0${i+1}</span>
+      <h3>${p.titulo}</h3><p>${esc(p.desc.replace(/<slug>/g, a.slug))}</p></div>`;
+  }).join('<div class="flecha" aria-hidden="true">→</div>');
+  $('#flujo').innerHTML = html;
+}
+
+function renderRepo(){
+  const merged = fusionados();
+  const items = [];
+  items.push('<li class="tenue"><span class="ic">📁</span>central/ <span class="der">Flask · tarjetas</span></li>');
+  items.push('<li class="ejemplo"><span class="ic">✅</span>servicios/ejemplo/ <span class="der">conectado</span></li>');
+  if(merged.length === 0){
+    items.push('<li class="tenue"><span class="ic">📂</span>servicios/ <span class="der">solo ejemplo</span></li>');
+  } else {
+    merged.forEach(a => {
+      const sel = ALUMNOS[S.seleccionado].slug === a.slug;
+      items.push(`<li class="nueva"><span class="ic">📄</span><button type="button" data-alumno="${a.slug}">servicios/${esc(a.slug)}/</button><span class="der">${sel ? 'seleccionado' : 'fusionado'}</span></li>`);
+    });
+  }
+  items.push('<li class="tenue"><span class="ic">📁</span>plantillas/microservicio/</li>');
+  items.push('<li class="tenue"><span class="ic">📁</span>scripts/ · alumnos.json</li>');
+  items.push('<li class="tenue"><span class="ic">⚙️</span>.github/workflows/validar-pr.yml</li>');
+  $('#arbol-repo').innerHTML = items.join('');
+  $('#main-contador').textContent = `${1 + merged.length} servicio${merged.length === 0 ? '' : 's'} fusionado${merged.length === 0 ? '' : 's'}`;
+}
+
+function explicacionDe(a, e){
+  switch(e.etapa){
+    case 0: return `<b>${esc(a.nombre)} aún no tiene fork.</b> En GitHub pulsa <b>Fork</b> sobre <code>ricardoinstructor/malla-microservicios</code>: se crea una copia completa en su cuenta. El repositorio original no cambia.`;
+    case 1: return `<b>Fork creado.</b> El alumno clona su fork, añade <code>upstream</code> apuntando al repositorio del instructor y crea su rama <code>servicio/${esc(a.slug)}</code>. Trabajar en una rama evita mezclar su trabajo con <code>main</code>.`;
+    case 2: return `<b>Rama creada.</b> Ahora añade su carpeta <code>servicios/${esc(a.slug)}/</code> con <code>scripts/crear_servicio.py</code>: API Flask, <code>servicio.json</code>, <code>Dockerfile</code>, tests y README. Solo toca esa carpeta.`;
+    case 3: return `<b>Microservicio creado.</b> Personaliza <code>MENSAJE</code> y <code>EXTRA</code>, añade su prueba propia y hace <code>commit</code> y <code>push</code> a su fork. Todavía no está en <code>main</code>.`;
+    case 4:
+      if(e.fallo) return `<b>Check rojo.</b> El workflow <code>validar-servicio</code> ha fallado (por ejemplo una prueba en rojo). El merge está bloqueado; el alumno corrige en su rama y vuelve a hacer <code>push</code>. La carpeta aún no está en <code>main</code>.`;
+      return `<b>PR abierto.</b> GitHub Actions ejecuta <code>validar-servicio</code>: alcance, autoría, metadatos, <code>pytest</code>, build Docker y smoke test de <code>/health</code> y <code>/saludo</code>. Hasta que el PR no se fusione, la central sigue viendo la tarjeta en gris.`;
+    case 5: return `<b>Check verde.</b> El PR es fusionable, pero quien hace <b>Squash and merge</b> en <code>main</code> es el instructor. Al fusionar, la carpeta <code>servicios/${esc(a.slug)}/</code> pasa a <code>main</code> y el siguiente <code>make up</code> crea el contenedor <code>ms-${esc(a.slug)}</code>.`;
+    case 6: return `<b>Fusionado en main.</b> <code>servicios/${esc(a.slug)}/</code> ya forma parte del repositorio original. Un único <code>make up</code> (no uno por alumno) genera el contenedor <code>ms-${esc(a.slug)}</code>; la central llama a <code>GET /saludo</code> y su tarjeta pasa a <b>verde</b>.`;
+  }
+  return '';
+}
+
+function terminalDe(a, e){
+  const s = a.slug, u = '<usuario>';
+  switch(e.etapa){
+    case 0: return `# En la web de GitHub (con tu cuenta)\nFork de ricardoinstructor/malla-microservicios → ${u}/malla-microservicios\n\n# Después, en lab-contenedores:\ngit clone git@github.com:${u}/malla-microservicios.git`;
+    case 1: return `cd malla-microservicios\ngit remote add upstream git@github.com:ricardoinstructor/malla-microservicios.git\ngit fetch upstream && git switch main && git merge --ff-only upstream/main\ngit switch -c servicio/${s}`;
+    case 2: return `python3 scripts/crear_servicio.py ${s} --github ${u}\n# crea servicios/${s}/ con app.py, servicio.json, Dockerfile, tests y README\n# servicio.json → "servicio": "api-${s}"`;
+    case 3: return `git add servicios/${s}\ngit commit -m "feat(${s}): añade microservicio de ${a.nombre}"\ngit push -u origin servicio/${s}\n# Abrir PR: base ricardoinstructor:main ← head ${u}:servicio/${s}`;
+    case 4:
+      if(e.fallo) return `# GitHub Actions · validar-servicio\n1. Alcance y autoría: OK (solo servicios/${s}/)\n2. pytest: FALLO\n3. docker build: no se ejecuta\n4. Smoke test: no se ejecuta\n→ Merge bloqueado. Corrige en tu rama y vuelve a hacer push.`;
+      return `# GitHub Actions · validar-servicio\n1. Alcance y autoría: solo servicios/${s}/\n2. pytest\n3. docker build de servicios/${s}/\n4. /health y /saludo en el contenedor\n5. Resumen del resultado`;
+    case 5: return `# En GitHub (instructor): Squash and merge del PR → main\n# En lab-contenedores (cualquier alumno):\ncd ~/malla-ejecucion && git pull && make up\n# un solo make up genera todos los ms-<slug> fusionados`;
+    case 6: return `curl -s http://localhost:8088/api/estado/${s} | python3 -m json.tool\n# → "estado": "conectado", "slug": "${s}"\nmake up   # añade nuevos servicios fusionados sin make down`;
+  }
+  return '';
+}
+
+function renderAlumno(){
+  const a = alumnoActual(), e = estadoDe(a.slug), badge = etapaBadge(e);
+  $('#alumno-nombre').textContent = a.nombre;
+  $('#alumno-slug').textContent = `servicios/${a.slug}/ · rama servicio/${a.slug}`;
+  $('#avatar').textContent = iniciales(a.nombre);
+  $('#tag-fork').textContent = `github.com/<usuario>/malla-microservicios`;
+  const ins = $('#insignia');
+  ins.textContent = badge.txt;
+  ins.className = 'insignia ' + badge.cls;
+
+  const datos = [
+    ['Fork', e.etapa >= 1 ? 'creado en tu cuenta' : '—'],
+    ['Rama', e.etapa >= 2 ? `servicio/${a.slug}` : '—'],
+    ['Carpeta', e.etapa >= 3 ? `servicios/${a.slug}/` : '—'],
+    ['PR', e.etapa >= 4 ? (e.etapa >= 6 ? 'fusionado' : (e.fallo ? 'check rojo' : (e.etapa === 5 ? 'check verde' : 'abierto'))) : '—'],
+    ['Check', e.etapa >= 5 ? 'validar-servicio OK' : (e.etapa === 4 && e.fallo ? 'fallido' : (e.etapa === 4 ? 'pendiente' : '—'))],
+    ['En main', e.etapa >= 6 ? `ms-${a.slug} conectado` : 'todavía no']
+  ];
+  $('#datos-alumno').innerHTML = datos.map(([k,v]) =>
+    `<div class="dato"><span class="k">${esc(k)}</span><span class="v ${v === '—' ? 'vacio' : ''}">${esc(v)}</span></div>`
+  ).join('');
+
+  $('#explicacion').innerHTML = explicacionDe(a, e);
+  $('#terminal').textContent = terminalDe(a, e);
+
+  const acciones = [];
+  if(e.etapa === 0) acciones.push('<button class="btn gold" type="button" data-accion="fork">Crear fork</button>');
+  if(e.etapa === 1) acciones.push('<button class="btn gold" type="button" data-accion="rama">Crear rama</button>');
+  if(e.etapa === 2) acciones.push('<button class="btn gold" type="button" data-accion="servicio">Crear microservicio</button>');
+  if(e.etapa === 3) acciones.push('<button class="btn gold" type="button" data-accion="pr">Hacer commit, push y abrir PR</button>');
+  if(e.etapa === 4 && !e.fallo){
+    acciones.push('<button class="btn green" type="button" data-accion="check">Ejecutar check</button>');
+    acciones.push('<button class="btn red" type="button" data-accion="fallo">Simular check fallido</button>');
+  }
+  if(e.etapa === 4 && e.fallo){
+    acciones.push('<button class="btn green" type="button" data-accion="corregir">Corregir y reintentar check</button>');
+  }
+  if(e.etapa === 5) acciones.push('<button class="btn gold" type="button" data-accion="merge">Instructor fusiona el PR (merge)</button>');
+  if(e.etapa === 6){
+    acciones.push('<button class="btn" type="button" data-accion="siguiente">Siguiente alumno pendiente</button>');
+  }
+  $('#acciones').innerHTML = acciones.join('');
+
+  const msg = $('#mensaje');
+  msg.textContent = S.msg;
+  msg.className = 'msg ' + (S.msgTipo || '');
+  $('#estado-barra').textContent = `${a.nombre} · ${badge.txt} · ${fusionados().length}/15 fusionados`;
+}
+
+function renderCentral(){
+  const merged = fusionados().length;
+  $('#c-conectados').textContent = 1 + merged;
+  $('#c-pendientes').textContent = 15 - merged;
+  const cards = [];
+  cards.push(`<button type="button" class="tarjeta conectado" data-alumno="ejemplo">
+    <div class="fila"><div class="mini-av">SD</div><div><div class="n">Servicio de ejemplo</div><div class="s">servicios/ejemplo/</div></div><span class="badge-estado">Conectado</span></div>
+    <div class="estado-txt">“Hola desde el microservicio de ejemplo”<br>api-ejemplo · HTTP 200</div>
+  </button>`);
+  ALUMNOS.forEach(a => {
+    const e = estadoDe(a.slug);
+    let cls = 'pendiente', badge = 'Pendiente', texto = 'Sin PR todavía';
+    if(e.etapa >= 6){ cls = 'conectado'; badge = 'Conectado'; texto = `“¡Hola! Soy ${a.nombre} y te saludo desde mi microservicio”<br>api-${a.slug} · HTTP 200`; }
+    else if(e.etapa === 4 && e.fallo){ cls = 'error'; badge = 'PR bloqueado'; texto = `PR abierto · check rojo<br>aún no está en main`; }
+    else if(e.etapa === 4){ cls = 'en-pr'; badge = 'PR abierto'; texto = `check pendiente / en curso<br>aún no está en main`; }
+    else if(e.etapa === 5){ cls = 'en-pr'; badge = 'Check OK'; texto = `PR listo · falta merge del instructor<br>aún no está en main`; }
+    else if(e.etapa > 0){ texto = `Fork/rama en curso · aún sin PR`; }
+    const sel = ALUMNOS[S.seleccionado].slug === a.slug ? ' seleccionada' : '';
+    cards.push(`<button type="button" class="tarjeta ${cls}${sel}" data-alumno="${a.slug}">
+      <div class="fila"><div class="mini-av">${esc(iniciales(a.nombre))}</div><div><div class="n">${esc(a.nombre)}</div><div class="s">servicios/${esc(a.slug)}/</div></div><span class="badge-estado">${badge}</span></div>
+      <div class="estado-txt">${texto}</div>
+    </button>`);
+  });
+  $('#rejilla-central').innerHTML = cards.join('');
+}
+
+function renderSelect(){
+  const sel = $('#alumno');
+  if(!sel.options.length){
+    sel.innerHTML = ALUMNOS.map((a,i) => `<option value="${i}">${esc(a.nombre)} · ${esc(a.slug)}</option>`).join('');
+  }
+  sel.value = String(S.seleccionado);
+}
+
+function render(){
+  renderSelect();
+  renderFlujo();
+  renderRepo();
+  renderAlumno();
+  renderCentral();
+}
+
+function avanzar(){
+  const a = alumnoActual(), e = estadoDe(a.slug);
+  if(e.etapa === 0){ e.etapa = 1; e.fallo = false; mensaje('Fork creado en tu cuenta: ya puedes clonarlo y crear tu rama.', 'ok'); }
+  else if(e.etapa === 1){ e.etapa = 2; mensaje(`Rama servicio/${a.slug} creada en tu fork.`, 'ok'); }
+  else if(e.etapa === 2){ e.etapa = 3; mensaje(`Carpeta servicios/${a.slug}/ creada con la plantilla; personaliza y prueba.`, 'ok'); }
+  else if(e.etapa === 3){ e.etapa = 4; e.fallo = false; mensaje('Commit, push y PR abierto. GitHub Actions ejecuta validar-servicio.', 'ok'); }
+  else if(e.etapa === 4){
+    if(e.fallo){ e.fallo = false; e.etapa = 5; mensaje('Fallo corregido: check validar-servicio en verde.', 'ok'); }
+    else { e.etapa = 5; mensaje('Check validar-servicio en verde: el PR ya es fusionable.', 'ok'); }
+  }
+  else if(e.etapa === 5){ e.etapa = 6; e.fallo = false; mensaje(`PR fusionado en main: la tarjeta de ${a.nombre} pasa a verde en la central.`, 'ok'); }
+  else if(e.etapa === 6){
+    const idx = ALUMNOS.findIndex(x => S.alumnos[x.slug].etapa < 6);
+    if(idx >= 0){ S.seleccionado = idx; mensaje(`Seleccionado ${ALUMNOS[idx].nombre}.`, ''); }
+    else mensaje('Todos los alumnos están fusionados: 16 tarjetas verdes.', 'ok');
+  }
+  render();
+}
+
+function accion(acc){
+  const a = alumnoActual(), e = estadoDe(a.slug);
+  if(acc === 'fork' && e.etapa === 0){ e.etapa = 1; mensaje('Fork creado: el repositorio original no cambia.', 'ok'); }
+  else if(acc === 'rama' && e.etapa === 1){ e.etapa = 2; mensaje(`Rama servicio/${a.slug} creada desde main actualizado.`, 'ok'); }
+  else if(acc === 'servicio' && e.etapa === 2){ e.etapa = 3; mensaje(`Microservicio servicios/${a.slug}/ creado (sin tocar el resto del repo).`, 'ok'); }
+  else if(acc === 'pr' && e.etapa === 3){ e.etapa = 4; e.fallo = false; mensaje('PR abierto contra ricardoinstructor/malla-microservicios:main.', 'ok'); }
+  else if(acc === 'check' && e.etapa === 4 && !e.fallo){ e.etapa = 5; mensaje('Check validar-servicio en verde: pytest, Docker y smoke test OK.', 'ok'); }
+  else if(acc === 'fallo' && e.etapa === 4 && !e.fallo){ e.fallo = true; mensaje('Check en rojo: una prueba falla y el merge queda bloqueado. Corrige y reintenta.', 'err'); }
+  else if(acc === 'corregir' && e.etapa === 4 && e.fallo){ e.fallo = false; e.etapa = 5; mensaje('Corregido en la misma rama: check en verde.', 'ok'); }
+  else if(acc === 'merge' && e.etapa === 5){ e.etapa = 6; mensaje(`Fusionado en main: servicios/${a.slug}/ ya está en el repositorio original.`, 'ok'); }
+  else if(acc === 'siguiente'){
+    const idx = ALUMNOS.findIndex(x => S.alumnos[x.slug].etapa < 6);
+    if(idx >= 0){ S.seleccionado = idx; mensaje(`Seleccionado ${ALUMNOS[idx].nombre}.`, ''); }
+    else mensaje('Todos los alumnos están fusionados: 16 tarjetas verdes.', 'ok');
+  }
+  render();
+}
+
+function completarTodos(){
+  if(S.autoTimer){ clearInterval(S.autoTimer); S.autoTimer = null; }
+  const pendientes = ALUMNOS.filter(a => S.alumnos[a.slug].etapa < 6);
+  if(!pendientes.length){ mensaje('Todos los alumnos ya están fusionados.', 'ok'); render(); return; }
+  let i = 0;
+  mensaje('Demo automática: cada alumno recorre fork → rama → servicio → PR → check → merge…', 'warn');
+  render();
+  S.autoTimer = setInterval(() => {
+    if(i >= pendientes.length){
+      clearInterval(S.autoTimer); S.autoTimer = null;
+      mensaje('Demo completada: los 15 PR fusionados y sus tarjetas en verde en la central.', 'ok');
+      render(); return;
+    }
+    const a = pendientes[i++];
+    S.alumnos[a.slug] = {etapa:6, fallo:false};
+    S.seleccionado = ALUMNOS.findIndex(x => x.slug === a.slug);
+    render();
+  }, 180);
+}
+
+function reiniciar(){
+  if(S.autoTimer){ clearInterval(S.autoTimer); S.autoTimer = null; }
+  S = estadoInicial();
+  mensaje('Escenario reiniciado: solo el servicio de ejemplo está fusionado.', '');
+  render();
+}
+
+document.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-accion]');
+  if(btn){ accion(btn.dataset.accion); return; }
+  const card = ev.target.closest('[data-alumno]');
+  if(card){
+    const slug = card.dataset.alumno;
+    if(slug === 'ejemplo'){ mensaje('El servicio de ejemplo ya está fusionado en main y sirve de referencia.', ''); render(); return; }
+    const idx = ALUMNOS.findIndex(a => a.slug === slug);
+    if(idx >= 0){ S.seleccionado = idx; mensaje(`Alumno seleccionado: ${ALUMNOS[idx].nombre}.`, ''); render(); }
+  }
+});
+$('#alumno').addEventListener('change', (e) => {
+  S.seleccionado = Number(e.target.value);
+  mensaje(`Alumno seleccionado: ${alumnoActual().nombre}.`, '');
+  render();
+});
+$('#avanzar').addEventListener('click', avanzar);
+$('#auto').addEventListener('click', completarTodos);
+$('#reset').addEventListener('click', reiniciar);
+
+mensaje('Elige un alumno y pulsa «Crear fork» para empezar.', '');
+render();
+</script>
+</body>
+</html>
